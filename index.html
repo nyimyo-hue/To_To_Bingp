@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>To To Bingo</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <section class="stage" aria-labelledby="game-title">
+        <div class="brand-row">
+          <img class="burst" src="assets/bingo-burst.svg" alt="">
+          <div>
+            <h1 id="game-title">To To Bingo</h1>
+            <p id="status" class="status" aria-live="polite">Ready to drop the first number.</p>
+          </div>
+        </div>
+
+        <div class="drop-zone" aria-live="polite">
+          <div id="number-ball" class="number-ball is-idle">
+            <span class="call-letter">GO</span>
+            <strong class="call-number">!</strong>
+          </div>
+        </div>
+
+        <div class="controls" aria-label="Game controls">
+          <button id="draw-button" class="primary-button" type="button">Draw</button>
+          <button id="reset-button" class="ghost-button" type="button">Reset</button>
+        </div>
+      </section>
+
+      <section class="board-panel" aria-label="Bingo card">
+        <div class="letter-row" aria-hidden="true">
+          <span>B</span>
+          <span>I</span>
+          <span>N</span>
+          <span>G</span>
+          <span>O</span>
+        </div>
+        <div id="card-grid" class="card-grid"></div>
+      </section>
+
+      <section class="history-panel" aria-labelledby="history-title">
+        <div class="history-heading">
+          <h2 id="history-title">Called Numbers</h2>
+          <span id="count-label">0 / 75</span>
+        </div>
+        <div id="history-list" class="history-list" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <script type="module" src="script.js"></script>
+  </body>
+</html>

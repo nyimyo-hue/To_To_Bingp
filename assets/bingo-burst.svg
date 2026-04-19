@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Bingo burst">
+  <rect width="160" height="160" rx="20" fill="#101626"/>
+  <path d="M80 14 91 50l35-17-17 35 37 12-37 12 17 35-35-17-11 36-11-36-35 17 17-35-37-12 37-12-17-35 35 17Z" fill="#f7c948"/>
+  <circle cx="80" cy="80" r="42" fill="#e43d5f"/>
+  <circle cx="80" cy="80" r="30" fill="#fff8dc"/>
+  <path d="M60 70h40v13H60zM68 52h24c13 0 21 6 21 17 0 5-2 9-6 12 6 3 9 8 9 15 0 12-9 19-24 19H68zm20 24c5 0 8-2 8-6s-3-6-8-6h-4v12zm2 27c6 0 9-3 9-7 0-5-3-7-9-7h-6v14z" fill="#101626"/>
+</svg>

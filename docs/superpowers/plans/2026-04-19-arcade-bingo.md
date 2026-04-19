@@ -23,7 +23,7 @@ Create `game.test.js` with tests for card ranges, free center, unique draws, mar
 
 - [ ] **Step 2: Run tests to verify failure**
 
-Run: `npm test`
+Run: `node --test`
 
 Expected: FAIL because `game.js` does not exist yet.
 
@@ -33,7 +33,7 @@ Create `game.js` with `createNewGame`, `drawNumber`, `markCell`, `hasBingo`, `ge
 
 - [ ] **Step 4: Run tests to verify pass**
 
-Run: `npm test`
+Run: `node --test`
 
 Expected: PASS.
 
@@ -85,7 +85,7 @@ git commit -m "feat: build arcade bingo browser game"
 
 - [ ] **Step 1: Run automated tests**
 
-Run: `npm test`
+Run: `node --test`
 
 Expected: PASS.
 
@@ -100,4 +100,3 @@ Expected: server responds at `http://localhost:5173`.
 Run: `git status --short`
 
 Expected: no uncommitted changes except intentional final edits.
-
