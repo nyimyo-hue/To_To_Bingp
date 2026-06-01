@@ -2,98 +2,102 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  COLUMN_RANGES,
+  MAX_QUESTIONS_PER_ROUND,
+  POWERBALL_RANGE,
+  QUESTION_BANK,
+  WHITE_BALL_RANGE,
+  answerCurrentQuestion,
   createNewGame,
-  drawNumber,
-  getCallLabel,
-  hasBingo,
-  markCell
+  generatePowerballResult,
+  refreshCurrentQuestion,
+  resetRound,
+  skipCurrentQuestion
 } from './game.js';
 
-test('creates a 5x5 card with standard bingo ranges and a marked free center', () => {
+test('question bank avoids sensitive personal categories', () => {
+  const blockedTerms = /\b(race|color|skin|sex|gender|religion|faith|church|mosque|temple)\b/i;
+
+  for (const question of QUESTION_BANK) {
+    assert.doesNotMatch(question.prompt, blockedTerms);
+    assert.doesNotMatch(question.id, blockedTerms);
+  }
+});
+
+test('generates five unique white balls and one powerball in range', () => {
+  const result = generatePowerballResult(['blue', '7', 'Friday']);
+
+  assert.equal(result.whiteBalls.length, 5);
+  assert.equal(new Set(result.whiteBalls).size, 5);
+  assert.deepEqual(result.whiteBalls, [...result.whiteBalls].sort((a, b) => a - b));
+
+  for (const number of result.whiteBalls) {
+    assert.ok(number >= WHITE_BALL_RANGE.min);
+    assert.ok(number <= WHITE_BALL_RANGE.max);
+  }
+
+  assert.ok(result.powerball >= POWERBALL_RANGE.min);
+  assert.ok(result.powerball <= POWERBALL_RANGE.max);
+});
+
+test('generated white balls are shuffled instead of taking a consecutive run', () => {
+  const results = Array.from({ length: 10 }, () => generatePowerballResult(['blue']));
+  const hasNonConsecutiveSet = results.some((result) => (
+    result.whiteBalls.some((number, index, numbers) => (
+      index > 0 && number - numbers[index - 1] !== 1
+    ))
+  ));
+
+  assert.equal(hasNonConsecutiveSet, true);
+});
+
+test('starts a round with one current question and no answers', () => {
   const game = createNewGame();
 
-  assert.equal(game.card.length, 25);
-
-  for (const cell of game.card) {
-    const range = COLUMN_RANGES[cell.letter];
-
-    if (cell.free) {
-      assert.equal(cell.index, 12);
-      assert.equal(cell.number, null);
-      assert.equal(cell.marked, true);
-    } else {
-      assert.ok(cell.number >= range.min);
-      assert.ok(cell.number <= range.max);
-      assert.equal(cell.marked, false);
-    }
-  }
+  assert.equal(game.answers.length, 0);
+  assert.equal(game.readyToGenerate, false);
+  assert.ok(game.currentQuestion.id);
+  assert.ok(game.currentQuestion.prompt);
 });
 
-test('draws each number only once and records the call history', () => {
+test('records no more than three answered or skipped questions', () => {
   let game = createNewGame();
-  const seen = new Set();
 
-  for (let i = 0; i < 75; i += 1) {
-    const result = drawNumber(game);
-    game = result.game;
+  game = answerCurrentQuestion(game, 'blue').game;
+  game = skipCurrentQuestion(game).game;
+  game = answerCurrentQuestion(game, '2009').game;
+  const extra = answerCurrentQuestion(game, 'extra');
 
-    assert.equal(seen.has(result.call.number), false);
-    seen.add(result.call.number);
-    assert.equal(game.calledNumbers.length, i + 1);
-    assert.equal(game.remainingNumbers.length, 74 - i);
-  }
-
-  const exhausted = drawNumber(game);
-  assert.equal(exhausted.call, null);
-  assert.equal(exhausted.game.remainingNumbers.length, 0);
+  assert.equal(game.answers.length, MAX_QUESTIONS_PER_ROUND);
+  assert.equal(game.readyToGenerate, true);
+  assert.equal(game.currentQuestion, null);
+  assert.equal(extra.changed, false);
+  assert.equal(extra.game.answers.length, MAX_QUESTIONS_PER_ROUND);
 });
 
-test('formats called numbers with their bingo column letter', () => {
-  assert.equal(getCallLabel(1), 'B-1');
-  assert.equal(getCallLabel(22), 'I-22');
-  assert.equal(getCallLabel(33), 'N-33');
-  assert.equal(getCallLabel(54), 'G-54');
-  assert.equal(getCallLabel(75), 'O-75');
-});
+test('refresh swaps the current question without counting as an answer', () => {
+  const game = createNewGame();
+  const firstQuestionId = game.currentQuestion.id;
+  const result = refreshCurrentQuestion(game);
 
-test('marks only non-free cells whose number has been called', () => {
-  let game = createNewGame();
-  const target = game.card.find((cell) => !cell.free);
-
-  let result = markCell(game, target.index);
-  assert.equal(result.changed, false);
-  assert.equal(result.game.card[target.index].marked, false);
-
-  game = {
-    ...game,
-    calledNumbers: [{ number: target.number, label: getCallLabel(target.number) }]
-  };
-
-  result = markCell(game, target.index);
   assert.equal(result.changed, true);
-  assert.equal(result.game.card[target.index].marked, true);
+  assert.notEqual(result.game.currentQuestion.id, firstQuestionId);
+  assert.equal(result.game.answers.length, 0);
+  assert.equal(result.game.readyToGenerate, false);
 });
 
-test('detects row, column, and diagonal bingo patterns', () => {
-  const game = createNewGame();
-  const markedIndexes = [0, 1, 2, 3, 4];
-  const rowGame = markIndexes(game, markedIndexes);
-  assert.equal(hasBingo(rowGame.card), true);
-
-  const columnGame = markIndexes(game, [0, 5, 10, 15, 20]);
-  assert.equal(hasBingo(columnGame.card), true);
-
-  const diagonalGame = markIndexes(game, [0, 6, 12, 18, 24]);
-  assert.equal(hasBingo(diagonalGame.card), true);
-});
-
-function markIndexes(game, indexes) {
-  return {
-    ...game,
-    card: game.card.map((cell) => ({
-      ...cell,
-      marked: cell.marked || indexes.includes(cell.index)
-    }))
+test('reset starts a fresh question round and preserves history when supplied', () => {
+  const result = generatePowerballResult(['green']);
+  const game = {
+    ...createNewGame(),
+    latestResult: result,
+    history: [result]
   };
-}
+
+  const reset = resetRound(game);
+
+  assert.equal(reset.answers.length, 0);
+  assert.equal(reset.latestResult, null);
+  assert.equal(reset.history.length, 1);
+  assert.equal(reset.readyToGenerate, false);
+  assert.ok(reset.currentQuestion.id);
+});

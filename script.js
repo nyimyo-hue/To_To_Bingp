@@ -1,130 +1,199 @@
 import {
+  MAX_QUESTIONS_PER_ROUND,
+  addGeneratedResult,
+  answerCurrentQuestion,
   createNewGame,
-  drawNumber,
-  getMatchingCellIndex,
-  markCell
+  refreshCurrentQuestion,
+  resetRound,
+  skipCurrentQuestion
 } from './game.js';
 
-const cardGrid = document.querySelector('#card-grid');
-const countLabel = document.querySelector('#count-label');
-const drawButton = document.querySelector('#draw-button');
+const answerButton = document.querySelector('#answer-button');
+const answerInput = document.querySelector('#answer-input');
+const answerList = document.querySelector('#answer-list');
+const answerProgress = document.querySelector('#answer-progress');
+const generateButton = document.querySelector('#generate-button');
+const historyCount = document.querySelector('#history-count');
 const historyList = document.querySelector('#history-list');
-const numberBall = document.querySelector('#number-ball');
+const questionCard = document.querySelector('#question-card');
+const questionCount = document.querySelector('#question-count');
+const questionLabel = document.querySelector('#question-label');
+const refreshButton = document.querySelector('#refresh-button');
 const resetButton = document.querySelector('#reset-button');
+const resultBalls = document.querySelector('#result-balls');
+const skipButton = document.querySelector('#skip-button');
 const status = document.querySelector('#status');
 
 let game = createNewGame();
 
-drawButton.addEventListener('click', () => {
-  const result = drawNumber(game);
+answerButton.addEventListener('click', () => {
+  const result = answerCurrentQuestion(game, answerInput.value);
+  game = result.game;
+  answerInput.value = '';
+  status.textContent = game.readyToGenerate
+    ? 'Your lucky answers are ready. Generate your Powerball set.'
+    : 'Answer recorded. One question at a time.';
+  render();
+});
 
-  if (!result.call) {
-    status.textContent = game.gameWon
-      ? 'Bingo already hit. Reset to play again.'
-      : 'No numbers remain. Reset for a fresh card.';
+answerInput.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    answerButton.click();
+  }
+});
+
+skipButton.addEventListener('click', () => {
+  const result = skipCurrentQuestion(game);
+  game = result.game;
+  answerInput.value = '';
+  status.textContent = game.readyToGenerate
+    ? 'Three prompts are complete. Generate your numbers.'
+    : 'Question skipped. Here comes the next one.';
+  render();
+});
+
+refreshButton.addEventListener('click', () => {
+  const result = refreshCurrentQuestion(game);
+  game = result.game;
+  answerInput.value = '';
+  status.textContent = result.changed
+    ? 'Fresh question loaded.'
+    : 'No fresh questions are available right now.';
+  render();
+});
+
+generateButton.addEventListener('click', () => {
+  const result = addGeneratedResult(game);
+
+  if (!result.result) {
+    status.textContent = 'Finish three questions first, even if you skip them.';
     render();
     return;
   }
 
   game = result.game;
-  animateCall(result.call);
-
-  const matchIndex = getMatchingCellIndex(game, result.call.number);
-  status.textContent = matchIndex === null
-    ? `${result.call.label} dropped. No match on this card.`
-    : `${result.call.label} dropped. Mark the glowing square.`;
-
+  status.textContent = 'Your Powerball set is ready.';
   render();
 });
 
 resetButton.addEventListener('click', () => {
-  game = createNewGame();
-  numberBall.classList.remove('is-drop');
-  numberBall.classList.add('is-idle');
-  numberBall.querySelector('.call-letter').textContent = 'GO';
-  numberBall.querySelector('.call-number').textContent = '!';
-  status.textContent = 'New card ready. Drop the next number.';
+  game = resetRound(game);
+  answerInput.value = '';
+  status.textContent = 'New round ready. Answer, skip, or refresh three lucky questions.';
   render();
 });
 
 function render() {
-  renderCard();
+  renderQuestion();
+  renderAnswers();
+  renderResult();
   renderHistory();
 
-  drawButton.disabled = game.gameWon || game.remainingNumbers.length === 0;
-  document.body.classList.toggle('has-winner', game.gameWon);
+  generateButton.disabled = !game.readyToGenerate;
+}
 
-  if (game.gameWon) {
-    status.textContent = 'Bingo! You completed a winning line.';
+function renderQuestion() {
+  const answeredCount = game.answers.length;
+  questionCount.textContent = game.readyToGenerate
+    ? `${MAX_QUESTIONS_PER_ROUND} of ${MAX_QUESTIONS_PER_ROUND} complete`
+    : `Question ${answeredCount + 1} of ${MAX_QUESTIONS_PER_ROUND}`;
+  answerProgress.textContent = `${answeredCount} / ${MAX_QUESTIONS_PER_ROUND} ready`;
+
+  questionCard.classList.toggle('is-complete', game.readyToGenerate);
+  answerInput.disabled = game.readyToGenerate;
+  answerButton.disabled = game.readyToGenerate;
+  skipButton.disabled = game.readyToGenerate;
+  refreshButton.disabled = game.readyToGenerate;
+
+  if (game.currentQuestion) {
+    questionLabel.textContent = game.currentQuestion.prompt;
+    answerInput.placeholder = 'Type your answer, or skip';
+    return;
+  }
+
+  questionLabel.textContent = 'Your three lucky prompts are complete.';
+  answerInput.placeholder = 'Ready to generate';
+}
+
+function renderAnswers() {
+  answerList.innerHTML = '';
+
+  if (game.answers.length === 0) {
+    const empty = document.createElement('span');
+    empty.className = 'empty-copy';
+    empty.textContent = 'Your answers and skips will stack here.';
+    answerList.append(empty);
+    return;
+  }
+
+  for (const answer of game.answers) {
+    const item = document.createElement('article');
+    item.className = 'answer-chip';
+
+    const prompt = document.createElement('span');
+    prompt.textContent = answer.prompt;
+
+    const value = document.createElement('strong');
+    value.textContent = answer.skipped || !answer.value ? 'Skipped' : answer.value;
+
+    item.append(prompt, value);
+    answerList.append(item);
   }
 }
 
-function renderCard() {
-  cardGrid.innerHTML = '';
+function renderResult() {
+  resultBalls.innerHTML = '';
 
-  game.card.forEach((cell) => {
-    const button = document.createElement('button');
-    button.className = 'card-cell';
-    button.type = 'button';
-    button.dataset.index = String(cell.index);
+  if (!game.latestResult) {
+    const empty = document.createElement('span');
+    empty.className = 'empty-result';
+    empty.textContent = game.readyToGenerate
+      ? 'Press Generate Numbers to reveal your set.'
+      : 'Your lucky set will appear here.';
+    resultBalls.append(empty);
+    return;
+  }
 
-    if (cell.free) {
-      button.innerHTML = '<span>FREE</span>';
-      button.classList.add('is-free', 'is-marked');
-      button.disabled = true;
-    } else {
-      button.innerHTML = `<small>${cell.letter}</small><span>${cell.number}</span>`;
-      button.disabled = !game.calledNumbers.some((call) => call.number === cell.number) || cell.marked || game.gameWon;
-    }
+  for (const number of game.latestResult.whiteBalls) {
+    resultBalls.append(createBall(number, 'white-ball', `White ball ${number}`));
+  }
 
-    button.classList.toggle('is-marked', cell.marked);
-    button.classList.toggle('is-callable', !cell.marked && !cell.free && !button.disabled);
-    button.setAttribute('aria-label', cell.free ? 'Free space' : `${cell.letter} ${cell.number}`);
-    button.addEventListener('click', () => handleCellMark(cell.index));
-    cardGrid.append(button);
-  });
+  resultBalls.append(createBall(game.latestResult.powerball, 'power-ball', `Powerball ${game.latestResult.powerball}`));
 }
 
 function renderHistory() {
   historyList.innerHTML = '';
-  countLabel.textContent = `${game.calledNumbers.length} / 75`;
+  historyCount.textContent = `${game.history.length} saved`;
 
-  for (const call of [...game.calledNumbers].reverse()) {
-    const item = document.createElement('span');
-    item.className = 'history-chip';
-    item.textContent = call.label;
-    historyList.append(item);
-  }
-
-  if (game.calledNumbers.length === 0) {
+  if (game.history.length === 0) {
     const empty = document.createElement('span');
-    empty.className = 'empty-history';
-    empty.textContent = 'Numbers will land here.';
+    empty.className = 'empty-copy';
+    empty.textContent = 'Generated sets will land here.';
     historyList.append(empty);
-  }
-}
-
-function handleCellMark(index) {
-  const result = markCell(game, index);
-
-  if (!result.changed) {
     return;
   }
 
-  game = result.game;
-  status.textContent = game.gameWon ? 'Bingo! You completed a winning line.' : 'Marked. Keep dropping numbers.';
-  render();
+  for (const result of game.history) {
+    const item = document.createElement('article');
+    item.className = 'history-set';
+
+    const whiteBalls = document.createElement('span');
+    whiteBalls.textContent = result.whiteBalls.join('  ');
+
+    const powerball = document.createElement('strong');
+    powerball.textContent = `PB ${result.powerball}`;
+
+    item.append(whiteBalls, powerball);
+    historyList.append(item);
+  }
 }
 
-function animateCall(call) {
-  const [letter, number] = call.label.split('-');
-  numberBall.querySelector('.call-letter').textContent = letter;
-  numberBall.querySelector('.call-number').textContent = number;
-  numberBall.classList.remove('is-idle', 'is-drop');
-
-  window.requestAnimationFrame(() => {
-    numberBall.classList.add('is-drop');
-  });
+function createBall(number, className, label) {
+  const ball = document.createElement('span');
+  ball.className = `number-ball ${className}`;
+  ball.textContent = number;
+  ball.setAttribute('aria-label', label);
+  return ball;
 }
 
 render();

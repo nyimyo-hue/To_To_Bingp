@@ -1,135 +1,176 @@
-export const COLUMN_RANGES = {
-  B: { min: 1, max: 15 },
-  I: { min: 16, max: 30 },
-  N: { min: 31, max: 45 },
-  G: { min: 46, max: 60 },
-  O: { min: 61, max: 75 }
-};
+export const WHITE_BALL_RANGE = { min: 1, max: 69 };
+export const POWERBALL_RANGE = { min: 1, max: 26 };
+export const MAX_QUESTIONS_PER_ROUND = 3;
+export const MAX_HISTORY_ITEMS = 5;
 
-const LETTERS = Object.keys(COLUMN_RANGES);
-const WIN_LINES = [
-  [0, 1, 2, 3, 4],
-  [5, 6, 7, 8, 9],
-  [10, 11, 12, 13, 14],
-  [15, 16, 17, 18, 19],
-  [20, 21, 22, 23, 24],
-  [0, 5, 10, 15, 20],
-  [1, 6, 11, 16, 21],
-  [2, 7, 12, 17, 22],
-  [3, 8, 13, 18, 23],
-  [4, 9, 14, 19, 24],
-  [0, 6, 12, 18, 24],
-  [4, 8, 12, 16, 20]
+export const QUESTION_BANK = [
+  { id: 'favorite-snack', prompt: 'What snack feels lucky to you?' },
+  { id: 'lucky-number', prompt: 'What is your lucky number?' },
+  { id: 'birth-day', prompt: 'Which day were you born?' },
+  { id: 'graduation-year', prompt: 'When did you pass high school or graduate?' },
+  { id: 'meaningful-month', prompt: 'Which month feels lucky to you?' },
+  { id: 'favorite-place', prompt: 'What place makes you feel lucky?' },
+  { id: 'lucky-song', prompt: 'What song gives you good energy?' }
 ];
 
 export function createNewGame() {
-  return {
-    card: createCard(),
-    calledNumbers: [],
-    remainingNumbers: shuffle(range(1, 75)),
-    latestCall: null,
-    gameWon: false
-  };
+  return createRound({ history: [] });
 }
 
-export function createCard() {
-  const card = [];
-
-  LETTERS.forEach((letter, column) => {
-    const { min, max } = COLUMN_RANGES[letter];
-    const numbers = shuffle(range(min, max)).slice(0, 5);
-
-    numbers.forEach((number, row) => {
-      const index = row * 5 + column;
-      const isFree = index === 12;
-
-      card[index] = {
-        index,
-        row,
-        column,
-        letter,
-        number: isFree ? null : number,
-        marked: isFree,
-        free: isFree
-      };
-    });
-  });
-
-  return card;
+export function resetRound(game) {
+  return createRound({ history: game.history });
 }
 
-export function drawNumber(game) {
-  if (game.remainingNumbers.length === 0 || game.gameWon) {
-    return { game, call: null };
-  }
-
-  const [number, ...remainingNumbers] = game.remainingNumbers;
-  const call = { number, label: getCallLabel(number) };
-  const nextGame = {
-    ...game,
-    remainingNumbers,
-    calledNumbers: [...game.calledNumbers, call],
-    latestCall: call
-  };
-
-  return { game: nextGame, call };
+export function answerCurrentQuestion(game, answer) {
+  return recordCurrentQuestion(game, answer.trim(), false);
 }
 
-export function markCell(game, index) {
-  const cell = game.card[index];
+export function skipCurrentQuestion(game) {
+  return recordCurrentQuestion(game, '', true);
+}
 
-  if (!cell || cell.free || cell.marked || !wasCalled(game, cell.number)) {
+export function refreshCurrentQuestion(game) {
+  if (!game.currentQuestion || game.readyToGenerate) {
     return { game, changed: false };
   }
 
-  const card = game.card.map((item) => (
-    item.index === index ? { ...item, marked: true } : item
-  ));
-  const gameWon = hasBingo(card);
+  const nextQuestion = pickQuestion(game.usedQuestionIds);
 
   return {
     game: {
       ...game,
-      card,
-      gameWon
+      currentQuestion: nextQuestion,
+      usedQuestionIds: uniqueIds([...game.usedQuestionIds, nextQuestion.id])
+    },
+    changed: nextQuestion.id !== game.currentQuestion.id
+  };
+}
+
+export function generatePowerballResult(answerValues = []) {
+  const seed = createSeed(answerValues);
+  const whiteBalls = shuffleWithSeed(range(WHITE_BALL_RANGE.min, WHITE_BALL_RANGE.max), seed)
+    .slice(0, 5)
+    .sort((a, b) => a - b);
+  const powerball = shuffleWithSeed(range(POWERBALL_RANGE.min, POWERBALL_RANGE.max), `${seed}:powerball`)[0];
+
+  return {
+    id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    whiteBalls,
+    powerball
+  };
+}
+
+export function addGeneratedResult(game) {
+  if (!game.readyToGenerate) {
+    return { game, result: null };
+  }
+
+  const result = generatePowerballResult(game.answers.map((answer) => answer.value));
+
+  return {
+    game: {
+      ...game,
+      latestResult: result,
+      history: [result, ...game.history].slice(0, MAX_HISTORY_ITEMS)
+    },
+    result
+  };
+}
+
+function createRound({ history }) {
+  const currentQuestion = pickQuestion([]);
+
+  return {
+    currentQuestion,
+    usedQuestionIds: [currentQuestion.id],
+    answers: [],
+    readyToGenerate: false,
+    latestResult: null,
+    history
+  };
+}
+
+function recordCurrentQuestion(game, value, skipped) {
+  if (!game.currentQuestion || game.readyToGenerate) {
+    return { game, changed: false };
+  }
+
+  const answers = [
+    ...game.answers,
+    {
+      questionId: game.currentQuestion.id,
+      prompt: game.currentQuestion.prompt,
+      value,
+      skipped
+    }
+  ];
+  const readyToGenerate = answers.length >= MAX_QUESTIONS_PER_ROUND;
+  const nextQuestion = readyToGenerate ? null : pickQuestion(game.usedQuestionIds);
+
+  return {
+    game: {
+      ...game,
+      answers,
+      currentQuestion: nextQuestion,
+      usedQuestionIds: nextQuestion
+        ? uniqueIds([...game.usedQuestionIds, nextQuestion.id])
+        : game.usedQuestionIds,
+      readyToGenerate
     },
     changed: true
   };
 }
 
-export function hasBingo(card) {
-  return WIN_LINES.some((line) => line.every((index) => card[index].marked));
+function pickQuestion(usedQuestionIds) {
+  const unusedQuestions = QUESTION_BANK.filter((question) => !usedQuestionIds.includes(question.id));
+  const choices = unusedQuestions.length > 0 ? unusedQuestions : QUESTION_BANK;
+
+  return choices[Math.floor(Math.random() * choices.length)];
 }
 
-export function getCallLabel(number) {
-  const letter = LETTERS.find((candidate) => {
-    const rangeForLetter = COLUMN_RANGES[candidate];
-    return number >= rangeForLetter.min && number <= rangeForLetter.max;
-  });
+function createSeed(values) {
+  const normalized = values
+    .map((value) => value.toLowerCase().trim())
+    .filter(Boolean)
+    .join('|');
 
-  return `${letter}-${number}`;
+  return `${normalized}|${Math.random()}`;
 }
 
-export function getMatchingCellIndex(game, number) {
-  const match = game.card.find((cell) => cell.number === number);
-  return match ? match.index : null;
+function shuffleWithSeed(values, seed) {
+  const result = [...values];
+  const random = createRandom(seed);
+
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(random() * (index + 1));
+    [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
+  }
+
+  return result;
 }
 
-function wasCalled(game, number) {
-  return game.calledNumbers.some((call) => call.number === number);
+function createRandom(seed) {
+  let state = hashString(seed) || 1;
+
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 0x100000000;
+  };
+}
+
+function hashString(input) {
+  let hash = 0;
+  for (let index = 0; index < input.length; index += 1) {
+    hash = (hash * 31 + input.charCodeAt(index)) >>> 0;
+  }
+
+  return hash;
 }
 
 function range(min, max) {
   return Array.from({ length: max - min + 1 }, (_, index) => min + index);
 }
 
-function shuffle(values) {
-  const result = [...values];
-
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
-  }
-
-  return result;
+function uniqueIds(ids) {
+  return [...new Set(ids)];
 }

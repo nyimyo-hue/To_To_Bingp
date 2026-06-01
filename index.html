@@ -3,48 +3,60 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>To To Bingo</title>
+    <title>To To Powerball</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
-    <main class="game-shell">
-      <section class="stage" aria-labelledby="game-title">
+    <main class="app-shell">
+      <section class="generator-panel" aria-labelledby="app-title">
         <div class="brand-row">
           <img class="burst" src="assets/bingo-burst.svg" alt="">
           <div>
-            <h1 id="game-title">To To Bingo</h1>
-            <p id="status" class="status" aria-live="polite">Ready to drop the first number.</p>
+            <p class="eyebrow">Lucky number studio</p>
+            <h1 id="app-title">To To Powerball</h1>
           </div>
         </div>
 
-        <div class="drop-zone" aria-live="polite">
-          <div id="number-ball" class="number-ball is-idle">
-            <span class="call-letter">GO</span>
-            <strong class="call-number">!</strong>
+        <p id="status" class="status" aria-live="polite">Answer, skip, or refresh three lucky questions.</p>
+
+        <div id="question-card" class="question-card">
+          <div class="question-meta">
+            <span id="question-count">Question 1 of 3</span>
+            <button id="refresh-button" class="icon-button" type="button" aria-label="Refresh question" title="Refresh question">
+              ↻
+            </button>
+          </div>
+          <label id="question-label" class="question-label" for="answer-input"></label>
+          <input id="answer-input" class="answer-input" type="text" autocomplete="off">
+          <div class="question-actions">
+            <button id="answer-button" class="primary-button" type="button">Answer</button>
+            <button id="skip-button" class="ghost-button" type="button">Skip</button>
           </div>
         </div>
 
-        <div class="controls" aria-label="Game controls">
-          <button id="draw-button" class="primary-button" type="button">Draw</button>
-          <button id="reset-button" class="ghost-button" type="button">Reset</button>
+        <div class="reveal-actions">
+          <button id="generate-button" class="primary-button" type="button" disabled>Generate Numbers</button>
+          <button id="reset-button" class="ghost-button" type="button">New Round</button>
         </div>
       </section>
 
-      <section class="board-panel" aria-label="Bingo card">
-        <div class="letter-row" aria-hidden="true">
-          <span>B</span>
-          <span>I</span>
-          <span>N</span>
-          <span>G</span>
-          <span>O</span>
+      <section class="result-panel" aria-labelledby="result-title">
+        <div class="section-heading">
+          <h2 id="result-title">Your Numbers</h2>
+          <span id="answer-progress">0 / 3 ready</span>
         </div>
-        <div id="card-grid" class="card-grid"></div>
+
+        <div id="result-balls" class="result-balls" aria-live="polite">
+          <span class="empty-result">Your lucky set will appear here.</span>
+        </div>
+
+        <div id="answer-list" class="answer-list" aria-label="Answered questions"></div>
       </section>
 
       <section class="history-panel" aria-labelledby="history-title">
-        <div class="history-heading">
-          <h2 id="history-title">Called Numbers</h2>
-          <span id="count-label">0 / 75</span>
+        <div class="section-heading">
+          <h2 id="history-title">Recent Sets</h2>
+          <span id="history-count">0 saved</span>
         </div>
         <div id="history-list" class="history-list" aria-live="polite"></div>
       </section>
