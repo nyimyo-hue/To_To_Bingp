@@ -10,7 +10,31 @@ export const QUESTION_BANK = [
   { id: 'graduation-year', prompt: 'When did you pass high school or graduate?' },
   { id: 'meaningful-month', prompt: 'Which month feels lucky to you?' },
   { id: 'favorite-place', prompt: 'What place makes you feel lucky?' },
-  { id: 'lucky-song', prompt: 'What song gives you good energy?' }
+  { id: 'lucky-song', prompt: 'What song gives you good energy?' },
+  { id: 'dream-car', prompt: 'What dream car would you love to own?' },
+  { id: 'dream-house', prompt: 'What kind of dream house do you imagine?' },
+  { id: 'buy-first', prompt: 'What would you buy first with a big win?' },
+  { id: 'travel-first', prompt: 'Where would you travel first if you could leave tomorrow?' },
+  { id: 'bucket-list-place', prompt: 'What place is highest on your travel wish list?' },
+  { id: 'best-memory', prompt: 'What memory always lifts your mood?' },
+  { id: 'future-goal', prompt: 'What goal would feel amazing to reach this year?' },
+  { id: 'dream-job', prompt: 'What job would you try if anything were possible?' },
+  { id: 'favorite-celebration', prompt: 'What celebration always feels special to you?' },
+  { id: 'lucky-meal', prompt: 'What meal would feel like a treat right now?' },
+  { id: 'weekend-plan', prompt: 'What is your ideal weekend plan?' },
+  { id: 'childhood-dream', prompt: 'What did you dream of becoming as a kid?' },
+  { id: 'favorite-team', prompt: 'Which team do you always cheer for?' },
+  { id: 'dream-vacation', prompt: 'What dream vacation sounds perfect to you?' },
+  { id: 'favorite-season', prompt: 'Which season gives you the best energy?' },
+  { id: 'best-gift', prompt: 'What is the best gift you remember getting?' },
+  { id: 'dream-room', prompt: 'What room in your dream house matters most to you?' },
+  { id: 'meaningful-date', prompt: 'What date or number always feels meaningful to you?' },
+  { id: 'favorite-holiday', prompt: 'What holiday do you enjoy the most?' },
+  { id: 'luckiest-city', prompt: 'What city would you love to explore again?' },
+  { id: 'biggest-milestone', prompt: 'What personal milestone are you proud of?' },
+  { id: 'dream-hobby', prompt: 'What hobby would you dive into with more free time?' },
+  { id: 'wish-list-item', prompt: 'What is sitting at the top of your wish list?' },
+  { id: 'perfect-view', prompt: 'What view would you love to wake up to?' }
 ];
 
 export function createNewGame() {

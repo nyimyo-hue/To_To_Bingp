@@ -23,6 +23,19 @@ test('question bank avoids sensitive personal categories', () => {
   }
 });
 
+test('question bank has expanded variety for dream and lifestyle prompts', () => {
+  assert.ok(QUESTION_BANK.length >= 24);
+
+  const prompts = QUESTION_BANK.map((question) => question.prompt.toLowerCase());
+
+  assert.ok(prompts.some((prompt) => prompt.includes('dream car')));
+  assert.ok(prompts.some((prompt) => prompt.includes('dream house')));
+  assert.ok(prompts.some((prompt) => prompt.includes('buy first')));
+  assert.ok(prompts.some((prompt) => prompt.includes('travel')));
+  assert.ok(prompts.some((prompt) => prompt.includes('memory')));
+  assert.ok(prompts.some((prompt) => prompt.includes('goal')));
+});
+
 test('generates five unique white balls and one powerball in range', () => {
   const result = generatePowerballResult(['blue', '7', 'Friday']);
 
